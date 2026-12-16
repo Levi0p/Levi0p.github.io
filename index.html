@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Krrish Bhasin - home</title>
 <meta name="description" content="Krrish Bhasin: CS student, machine learning, competitive programming.">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body class="">
 <div class="page">
@@ -28,20 +28,39 @@
 <p class="sub">f20240534 [at] goa [dot] bits-pilani [dot] ac [dot] in</p>
 </div>
 </section>
-<h2>Play: k-means</h2>
-<p class="sub">Click the canvas to drop points, then press step and watch the centroids move.</p>
-<div class="km">
-<canvas id="km" width="640" height="320" aria-label="k-means playground"></canvas>
-<div class="kmctl">
-<button id="kmstep">step</button>
-<button id="kmrun" class="primary">run</button>
-<button id="kmrand">random points</button>
-<button id="kmclear">clear</button>
-<label>k <select id="kmk"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
-<span id="kminfo"></span>
+<h2>Play: Hex vs AlphaZero</h2>
+<p class="sub">I built this AlphaZero from scratch and it learned Hex by playing itself on my laptop. Black joins top to bottom, White joins left to right, and the first to connect wins. <a href="https://github.com/Levi0p/hex-alphazero">Code</a></p>
+<div class="hx" id="hx-root">
+<div class="hx-top">
+<div aria-live="polite"><p id="hx-status"></p><p id="hx-detail"></p></div>
+<span id="hx-score"></span>
+</div>
+<svg id="hx-board" role="group" aria-label="Hex board. Arrow keys move, Enter places a stone."></svg>
+<div class="hx-odds"><span id="hx-pb">Black</span><div class="hx-bar"><div id="hx-bar"></div></div><span id="hx-pw">White</span></div>
+<div class="hx-grid">
+<div class="hx-col">
+<div class="hx-label">Who it thinks is winning</div>
+<svg id="hx-chart" viewBox="0 0 320 84" aria-hidden="true"></svg>
+<div class="hx-hist">
+<button type="button" id="hx-prev" aria-label="Previous move">&#8249;</button>
+<div id="hx-moves"></div>
+<button type="button" id="hx-next" aria-label="Next move">&#8250;</button>
+</div>
+<div class="hx-btns">
+<button type="button" id="hx-new" class="primary">New game</button>
+<button type="button" id="hx-back">Take back</button>
+<button type="button" id="hx-hint">Hint</button>
 </div>
 </div>
-<script src="kmeans.js"></script>
+<div class="hx-col">
+<div class="hx-row"><span class="hx-label">Board</span><div class="hx-seg" id="hx-size"><button type="button" data-v="5" aria-pressed="false">5&times;5</button><button type="button" data-v="7" aria-pressed="true">7&times;7</button></div></div>
+<div class="hx-row"><span class="hx-label">You play</span><div class="hx-seg" id="hx-side"><button type="button" data-v="black" aria-pressed="true">Black</button><button type="button" data-v="white" aria-pressed="false">White</button><button type="button" data-v="watch" aria-pressed="false">Watch</button></div></div>
+<div class="hx-row"><span class="hx-label">Show</span><div class="hx-seg" id="hx-show"><button type="button" data-v="search" aria-pressed="true">Search</button><button type="button" data-v="network" aria-pressed="false">Network</button><button type="button" data-v="off" aria-pressed="false">Off</button></div></div>
+<div class="hx-row"><label class="hx-label" for="hx-sims">Thinking</label><div class="hx-slide"><input type="range" id="hx-sims" min="0" max="7" value="5"><span id="hx-simsval"></span></div></div>
+</div>
+</div>
+</div>
+<script src="hexplay.js?v=1"></script>
 <h2>Around the site</h2>
 <ul class="links">
 <li><a href="ml.html">Machine learning</a><span>research, internships and projects</span></li>
