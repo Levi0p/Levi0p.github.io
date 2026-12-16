@@ -258,7 +258,6 @@
       d = v ? `${read.sims.toLocaleString("en-US")} searches, ${pct(v[m])} of them through ${name(m)}`
         : `The network alone gives ${name(m)} ${pct(read.prior[m])}`;
     }
-    if (!moves.length && side === "black" && !busy && !failed && !d) d = "Pick any cell. Moving first, you can always force a win if you find it.";
     $("status").textContent = t;
     $("detail").textContent = d;
   }
