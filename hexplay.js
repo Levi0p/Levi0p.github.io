@@ -251,7 +251,7 @@
     } else if (!live) t = view ? `Move ${view} of ${moves.length}: ${colour(view - 1)} ${name(last)}` : "Empty board";
     else if (busy) t = busy.kind === "hint" ? "Looking for your best move…" : side === "watch" ? `${colour(view)} is thinking…` : "AlphaZero is thinking…";
     else if (side === "watch") t = paused ? "Paused." : "Starting with a random move…";
-    else t = hintAt === view ? `It would play ${name(read.move)} here.` : `Your move. You're ${colour(view)}.`;
+    else t = hintAt === view ? `It would play ${name(read.move)} here.` : "";
 
     if (!d && read && show !== "off") {
       const m = ahead ? read.move : last, v = show === "search" && read.visits;
