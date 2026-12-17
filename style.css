@@ -236,3 +236,8 @@ footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--border
 .diagram .solid { fill: var(--bg); }
 .diagram .lbl { paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
 
+
+/* garden month labels */
+.month { display: flex; align-items: center; gap: 0.8rem; font-family: var(--font); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); margin: 2.4rem 0 0.9rem; }
+.month::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
+.lead + .month { margin-top: 1.6rem; }
