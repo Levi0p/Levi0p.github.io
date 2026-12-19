@@ -244,13 +244,13 @@ footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--border
 
 
 /* paper notes: transcribed screenshots */
-.fig { border: 1px solid var(--border); border-radius: 6px; padding: 1rem 1.2rem 0.2rem; margin: 0.4rem 0 1.4rem; }
+.fig { margin: 0.4rem 0 1.4rem; }
 .fig h4 { font-family: var(--serif); font-size: 1rem; margin: 0 0 0.7rem; }
 .fig h3.figh { font-size: 1.15rem; margin: 0 0 0.8rem; }
 .fig hr { border: 0; border-top: 1px solid var(--border); margin: 1rem 0; }
 .fig .eq { line-height: 1.4; }
 .eq .katex-display { margin: 0; }
-.tag { display: inline-block; font-size: 0.78rem; padding: 0.1rem 0.6rem; border: 1px solid var(--border); border-radius: 999px; color: var(--dim); margin: 0 0 0.5rem; }
+.chip { display: inline-block; font-size: 0.78rem; padding: 0.1rem 0.6rem; border: 1px solid var(--border); border-radius: 999px; color: var(--dim); margin: 0 0 0.5rem; }
 .flow { background: var(--code-bg); border-radius: 4px; padding: 0.8rem 1rem; margin: 0 0 1rem; text-align: center; }
 .flow p, .notes .flow p { margin: 0.25rem 0; text-align: center; }
 .flow .cap { color: var(--dim); font-size: 0.82rem; }
@@ -259,3 +259,5 @@ footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--border
 .tbl th:first-child, .tbl td:first-child { text-align: left; }
 .notes ol.paper > li { margin-bottom: 0.9rem; }
 .notes ol.paper > li > p { margin: 0 0 0.6rem; }
+.tbl-left th, .tbl-left td { text-align: left; }
+.notes main > .fig { padding-left: 2.5rem; }

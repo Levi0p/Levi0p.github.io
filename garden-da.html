@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Distributions as Actions: A Unified Framework for Diverse Action Spaces - Krrish Bhasin</title>
+<meta name="description" content="My notes on Distributions as Actions: A Unified Framework for Diverse Action Spaces.">
+<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]});"></script>
+</head>
+<body class="notes">
+<div class="page">
+<header>
+  <a class="brand" href="index.html">Krrish Bhasin</a>
+  <nav>
+    <a href="index.html">home</a>
+    <a href="ml.html">machine learning</a>
+    <a href="garden.html" class="active">garden</a>
+    <a href="horror.html">horror</a>
+  </nav>
+</header>
+<main>
+<p class="crumb"><a href="garden.html">&larr; garden</a></p>
+<h1>Distributions as Actions: A Unified Framework for Diverse Action Spaces</h1>
+<p class="postmeta">paper notes</p>
+
+<ol class="paper">
+<li><p>Essentially, for an actor critic algorithm say we have  stochastic policy so probability distribution across multiple actions and the actor then samples any one action based on that distribution, so the paper is essentially saying why just sample one coz if we had sampled another action we could have ended up with a different policy gradient, so instead the actor doesnt provide an action it provides the whole distribution u to the critic and the critic operates based on that and the environment samples an action coz well we have to sample an action</p>
+<p>They also want instead of developing one algorithm for discrete actions and other for continuous actions if we could have one continuous optimization</p></li>
+<li><p>There are three existing policy gradients :</p>
+<ol type="a">
+<li><p>Likelihood-ratio Estimator (LR) → This is the one VPG uses, it has high variance and for discrete and continuous</p></li>
+<li><p>Deterministic Policy Gradient (DPG) → Initialise actor (theta) and critic (w) parameters, obtain action at = \(\mu_{\theta}(s)\) + \(\epsilon\), then execute at and obtain st+1 and rt, then update the critic and actor and repeat the process all over again as given below, with DDPG we just add a replay buffer, DPG is for continuous and deterministic policy</p></li>
+<li><p>Reparameterization Estmator (RP) → Given below, but it has sampling variance</p></li>
+</ol>
+
+<div class="fig">
+<div class="eq">\[\boxed{\hat{g}_{\text{LR}} = \nabla_{\theta} \log \pi_{\theta}(A|S)(Q(S,A) - V(S))}\]</div>
+</div>
+
+<div class="fig">
+<h4>5&nbsp;&nbsp;Update the critic</h4>
+<p>Calculate the Bellman target:</p>
+<div class="eq">\[y_t = r_t + \gamma Q_w(s_{t+1}, \mu_{\theta}(s_{t+1}))\]</div>
+<p>Minimize the squared TD error.</p>
+<h4>6&nbsp;&nbsp;Update the actor</h4>
+<p>Use the deterministic policy gradient:</p>
+<div class="eq">\[\nabla_{\theta} J = \mathbb{E}[\nabla_{\theta} \mu_{\theta}(s) \nabla_a Q_w(s, a)]\]</div>
+<p>Perform gradient ascent on the actor parameters.</p>
+</div>
+
+<div class="fig">
+<h4>C. Reparameterization estimator (RP)</h4>
+<p>What if we want a stochastic continuous policy whose randomness itself is learnable?</p>
+<p>Consider a Gaussian policy:</p>
+<div class="eq">\[A \sim \mathcal{N}(\mu_{\theta}(s), \sigma_{\theta}(s)^2)\]</div>
+<p>We can write the sampling operation as:</p>
+<div class="eq">\[A = \mu_{\theta}(s) + \sigma_{\theta}(s)\epsilon\]</div>
+<p>where:</p>
+<div class="eq">\[\epsilon \sim \mathcal{N}(0, 1)\]</div>
+<p>The noise \(\epsilon\) is independent of the policy parameters.</p>
+<p>This makes the sampling process differentiable with respect to the parameters:</p>
+<div class="eq">\[\boxed{\hat{g}_{\text{RP}} = \nabla_{\theta} g_{\theta}(\epsilon; s)^{\top} \nabla_a Q_w(s, a)}\]</div>
+<p>This is the reparameterization trick used in SAC and other stochastic-gradient methods.</p>
+<p>Unlike ordinary DPG, RP allows the policy to learn its standard deviation as well as its mean.</p>
+</div></li>
+<li><p>Initially our actor came up with a stochastic policy with probability distribution over all the actions so if we have a [left,right,up] = [0.2,0.5,0.3] it would come up with this and then it would sample one action from this but, instead of this what they introduce is a different MDP where it comes up with the distribution, it then gives the environment the distribution “u” and then the environment will receive this and sample one action based on “u”</p></li>
+</ol>
+
+<div class="fig">
+<h4>New transition function</h4>
+<div class="eq">\[\boxed{\bar{p}(s'|s, u) = \mathbb{E}_{A \sim f(\cdot|u)}[p(s'|s, A)]}\]</div>
+<h4>New reward function</h4>
+<div class="eq">\[\boxed{\bar{r}(s, u) = \mathbb{E}_{A \sim f(\cdot|u)}[r(s, A)]}\]</div>
+</div>
+
+<div class="fig">
+<div class="eq">\[\begin{aligned}\bar{p}(s'|s, u) &amp;= 0.2p(s'|s, a_1) \\ &amp;\quad + 0.5p(s'|s, a_2) \\ &amp;\quad + 0.3p(s'|s, a_3)\end{aligned}\]</div>
+<p>We are simply marginalizing over the primitive action.</p>
+<p>Likewise, the expected reward becomes:</p>
+<div class="eq">\[\bar{r}(s, u) = 0.2r(s, a_1) + 0.5r(s, a_2) + 0.3r(s, a_3)\]</div>
+<p>For continuous actions, replace summation with integration:</p>
+<div class="eq">\[\bar{r}(s, u) = \int_{\mathcal{A}} f(a|u) r(s, a) \, da\]</div>
+<p>And similarly for the transition function.</p>
+<p>Thus, the new MDP is:</p>
+<div class="eq">\[\boxed{\bar{\mathcal{M}} = (\mathcal{S}, \mathcal{U}, \bar{p}, d_0, \bar{r}, \gamma)}\]</div>
+<p>The authors call this the distributions-as-actions MDP, or DA-MDP.</p>
+</div>
+
+<div class="fig">
+<div class="eq">\[\boxed{\bar{v}_{\bar{\pi}}(s) = v_{\pi}(s)}\]</div>
+<div class="eq">\[\boxed{\bar{q}_{\bar{\pi}}(s, u) = \mathbb{E}_{A \sim f(\cdot|u)}[q_{\pi}(s, A)]}\]</div>
+</div>
+
+<div class="fig">
+<p>The original DPG equation is:</p>
+<div class="eq">\[\nabla_{\theta} J = \mathbb{E}_{S \sim d^{\pi}}\left[\nabla_{\theta} \pi_{\theta}(S)^T \nabla_a Q(S, a)|_{a = \pi_{\theta}(S)}\right]\]</div>
+<p>Now we simply apply the same theorem to the new MDP.</p>
+<p>The policy outputs \(U\), and the critic evaluates \(U\).</p>
+<p>Consequently:</p>
+<div class="eq">\[\boxed{\nabla_{\theta} J(\bar{\pi}_{\theta}) = \mathbb{E}_{S \sim d^{\bar{\pi}_{\theta}}}\left[\nabla_{\theta} \bar{\pi}_{\theta}(S)^T \nabla_u \bar{q}_{\bar{\pi}_{\theta}}(S, u)\Big|_{u = \bar{\pi}_{\theta}(S)}\right]}\]</div>
+</div>
+
+<ol class="paper" start="4">
+<li><p>DA-PG is a generalization of DPG as DA-PG gives distributions over all the actions but DPG just gives one where distribution is just for one single deterministic action</p></li>
+<li><p>DA-PG has lower variance then LR and RP coz there is no additional gradient variation caused by sampling an action or reparametrization noise, we can see below, there is no more sampling in DA-PG and same is the case for RP</p></li>
+</ol>
+
+<div class="fig">
+<p>Look at LR again:</p>
+<div class="eq">\[g_{\text{LR}}(S, A) = \nabla_{\theta} \log \pi_{\theta}(A|S) Q(S, A)\]</div>
+<p>This gradient depends on the sampled primitive action \(A\).</p>
+<p>If we sample a different action, we may obtain a different gradient.</p>
+<p>But remember our new critic:</p>
+<div class="eq">\[\bar{Q}(S, U) = \mathbb{E}_{A \sim f(\cdot|U)}[Q(S, A)]\]</div>
+<p>We can show that DA-PG equals the expected LR gradient conditioned on the state:</p>
+<div class="eq">\[\boxed{g_{\mathrm{DA-PG}}(S) = \mathbb{E}_{A \sim \pi(\cdot|S)}[g_{\text{LR}}(S, A)]}\]</div>
+</div>
+
+<div class="fig">
+<p>EPG tries to calculate the expected Q-value by considering every possible action and taking their probability-weighted average.</p>
+<p>For example, if a robot has 3 possible actions, EPG calculates:</p>
+<div class="eq">\[\pi(a_1|s)Q(s, a_1) + \pi(a_2|s)Q(s, a_2) + \pi(a_3|s)Q(s, a_3)\]</div>
+<p>This works for small action spaces, but imagine having millions of possible actions. Calculating all their Q-values becomes extremely expensive.</p>
+<p>DA-PG avoids this by learning a critic \(\bar{Q}(s, u)\) that evaluates the action distribution itself (represented by its parameters), rather than explicitly calculating Q-values for every possible primitive action.</p>
+</div>
+
+<ol class="paper" start="6">
+<li><p>Thing is DA-PG reduces the gradient variance but reduce in variance can increase the bias, for our critic it’s input has gotten more complex coz earlier it was q(s,a)now it is q(s,u) where u = [p1,p2,…,pn] which makes function approximation difficult so, DA-PG creates a critic learning problem so, initially as shown below will have to be changed</p></li>
+</ol>
+
+<div class="fig">
+<h4>5.1 Why is ordinary TD learning insufficient?</h4>
+<p>Remember that the DA critic is:</p>
+<div class="eq">\[\bar{Q}_w(s, u)\]</div>
+<p>The standard TD update is:</p>
+<div class="eq">\[\delta_t = R_{t+1} + \gamma \bar{Q}_w(S_{t+1}, \bar{\pi}_{\theta}(S_{t+1})) - \bar{Q}_w(S_t, U_t)\]</div>
+<p>And the update is:</p>
+<div class="eq">\[w \leftarrow w + \alpha \delta_t \nabla_w \bar{Q}_w(S_t, U_t) \tag{11}\]</div>
+<p>This looks perfectly reasonable.</p>
+<p>We collect an experience using \(U_t\), then train the critic to predict its return.</p>
+<p>But the authors notice a problem.</p>
+</div>
+
+<div class="fig">
+<p>But the authors notice a problem.</p>
+<p>The sampled primitive action \(A_t\) is not being used in the critic update.</p>
+<p>Think about the actual data we collected:</p>
+<div class="eq">\[(S_t, U_t, A_t, R_{t+1}, S_{t+1})\]</div>
+<p>The standard update only directly uses:</p>
+<div class="eq">\[(S_t, U_t, R_{t+1}, S_{t+1})\]</div>
+<p>We're ignoring information about which primitive action was sampled.</p>
+<p>More importantly, the critic is only directly trained at distribution parameters generated by the policy.</p>
+<p>That can create a poor value landscape in the parameter space.</p>
+</div>
+
+<ol class="paper" start="7">
+<li><p>DA-PG is used to update the actor and ICL is used to update the critic, we will have to chnage how critic is learned which done as shown below, we use Interpolated Critic Learning (ICL) for this : </p>
+
+<div class="fig">
+<div class="eq">\[\boxed{\hat{U}_t = \omega_t U_t + (1 - \omega_t) U_{A_t}}\]</div>
+<p>where:</p>
+<div class="eq">\[\omega_t \sim \mathrm{Uniform}[0, 1]\]</div>
+<p>Let's understand this visually.</p>
+<p>Suppose:</p>
+<div class="eq">\[U_t = [0.2, 0.5, 0.3]\]</div>
+<p>And the environment samples action 3.</p>
+<p>Then:</p>
+<div class="eq">\[U_{A_t} = [0, 0, 1]\]</div>
+<p>Suppose:</p>
+<div class="eq">\[\omega_t = 0.6\]</div>
+</div>
+
+<div class="fig">
+<p>Then:</p>
+<div class="eq">\[\begin{aligned}\hat{U}_t &amp;= 0.6[0.2, 0.5, 0.3] + 0.4[0, 0, 1] \\ &amp;= [0.12, 0.30, 0.58]\end{aligned}\]</div>
+<p>Instead of training the critic only at:</p>
+<div class="eq">\[[0.2, 0.5, 0.3]\]</div>
+<p>we train it at:</p>
+<div class="eq">\[[0.12, 0.30, 0.58]\]</div>
+</div>
+
+<div class="fig">
+<h4>5.5 The new critic update</h4>
+<p>Now the TD update happens at \(\hat{U}_t\) instead of \(U_t\).</p>
+<div class="eq">\[\boxed{\begin{aligned}\delta_t^{\text{ICL}} &amp;= R_{t+1} \\ &amp;\quad + \gamma \bar{Q}_w(S_{t+1}, \bar{\pi}_{\theta}(S_{t+1})) \\ &amp;\quad - \bar{Q}_w(S_t, \hat{U}_t)\end{aligned}}\]</div>
+<p>And:</p>
+<div class="eq">\[w \leftarrow w + \alpha \delta_t^{\text{ICL}} \nabla_w \bar{Q}_w(S_t, \hat{U}_t) \tag{13}\]</div>
+<p>That's ICL.</p>
+</div>
+
+<p>this gives the critic additional information about the relationship between its input parameters and the sampled outcomes and know which action to move towards more</p>
+<p>to see if ICL works better we do 2 experiments as shown below :</p>
+
+<div class="fig">
+<h4>Experiment 1: K-armed bandit</h4>
+<p>They choose:</p>
+<div class="eq">\[K = 3\]</div>
+<p>With deterministic rewards:</p>
+<div class="eq">\[r(a_1) = 0\]</div>
+<div class="eq">\[r(a_2) = 0.5\]</div>
+<div class="eq">\[r(a_3) = 1\]</div>
+<p>The fixed policy being evaluated is:</p>
+<div class="eq">\[U_{\text{PE}} = [1/3, 1/3, 1/3]\]</div>
+<p>The exact expected reward over the probability simplex is:</p>
+<div class="eq">\[\bar{r}(u) = 0p_1 + 0.5p_2 + p_3\]</div>
+<p>The critic should learn this value surface.</p>
+</div>
+
+<div class="fig">
+<p>However, under standard TD learning, it only receives updates at the fixed policy parameters.</p>
+<p>It can learn the correct value at that location without learning useful gradients elsewhere.</p>
+<p>ICL adds points on the paths towards the simplex vertices.</p>
+<p>This makes the learned critic more informative for subsequent policy optimization.</p>
+<p><strong>Experiment 2: Bimodal continuous bandit</strong></p>
+<p>They construct a continuous reward function:</p>
+<div class="eq">\[r(a) = e^{-\frac{(a+1)^2}{0.5}} + e^{-\frac{(a-1)^2}{0.5}}\]</div>
+<p>with:</p>
+<div class="eq">\[a \in [-2, 2]\]</div>
+<p>This gives two reward peaks, one near -1 and another near +1.</p>
+<p>The policy is Gaussian:</p>
+<div class="eq">\[A \sim \mathcal{N}(\mu, \sigma^2)\]</div>
+<p>The parameter space consists of mean and standard deviation parameters.</p>
+</div>
+
+<div class="fig">
+<p>The policy being evaluated initially has:</p>
+<div class="eq">\[\mu = 0, \qquad \log \sigma = 0\]</div>
+<p>The authors compare the critic learned through standard TD updates against the critic learned through ICL.</p>
+<p>Again, ICL learns a more useful value landscape.</p>
+<p><strong>What do these experiments demonstrate?</strong></p>
+<p>They demonstrate that the problem is not necessarily the gradient estimator itself.</p>
+<p>The true DA-PG estimator can be excellent.</p>
+<p>The practical challenge is learning a critic that supplies the correct gradients.</p>
+<p>ICL attempts to solve this by extending critic training across distribution-parameter space.</p>
+<p><span class="chip">arXiv +1</span></p>
+</div>
+
+<p>also ICL is biased coz we pick in the environment our action from Ut but we are updating the critic using Ut(cap) because of this difference</p>
+
+<div class="fig">
+<p>The transition and reward were generated by sampling from \(f(\cdot|U_t)\), not \(f(\cdot|\hat{U}_t)\).</p>
+<p>Therefore, the observed transition is not generally an unbiased sample of the return associated with \(\hat{U}_t\).</p>
+<p>To correct this mismatch, we would need importance sampling weights.</p>
+<p>For example, for the sampled primitive action, the relevant one-step likelihood ratio would be:</p>
+<div class="eq">\[\rho_t = \frac{f(A_t|\hat{U}_t)}{f(A_t|U_t)}\]</div>
+<p>Subject to the relevant support conditions, this ratio corrects the mismatch between the two action distributions.</p>
+<p>The authors omit these corrections for simplicity.</p>
+</div></li>
+<li><p>DA-AC is the complete algorithm in which we modify TD3 as following : </p>
+
+<div class="fig">
+<p>The authors replace the ordinary TD3 actor and critic with their distributions-as-actions versions.</p>
+<p>The twin critics now estimate:</p>
+<div class="eq">\[\bar{Q}_{w_1}(s, u), \qquad \bar{Q}_{w_2}(s, u)\]</div>
+<p>The actor outputs:</p>
+<div class="eq">\[U = \bar{\pi}_{\theta}(s)\]</div>
+<p>And the environment samples:</p>
+<div class="eq">\[A \sim f(\cdot|U)\]</div>
+<p>The critic uses ICL.</p>
+<p>The actor uses DA-PG.</p>
+<p>The target critic uses the minimum of two target estimates.</p>
+</div>
+
+<p>This is the complete DA-AC training procedure : Initialise the actor params \(\theta\), critic params w1, w2, target critics w1(bar), w2(bar) and replay buffer B → interact with the environment as shown below → sample transitions from the replay buffer → update the critic (using ICL, we use Ut(cap) and not Ut) → update the actor → after a while update the target critics</p>
+
+<div class="fig">
+<h4>Step 2: Interact with the environment</h4>
+<p>Observe:</p>
+<div class="eq">\[S_t\]</div>
+<p>The actor produces:</p>
+<div class="eq">\[U_t = \bar{\pi}_{\theta}(S_t)\]</div>
+<p>The environment samples:</p>
+<div class="eq">\[A_t \sim f(\cdot|U_t)\]</div>
+<p>Observe:</p>
+<div class="eq">\[R_{t+1}, S_{t+1}\]</div>
+<p>Store:</p>
+<div class="eq">\[\boxed{(S_t, U_t, A_t, R_{t+1}, S_{t+1})}\]</div>
+</div>
+
+<div class="fig">
+<h4>Step 4: Update the critics</h4>
+<p>Calculate the TD target:</p>
+<div class="eq">\[\boxed{y = R + \gamma \min_{j=1,2} \bar{Q}_{\bar{w}_j}(S', \bar{\pi}_{\theta}(S'))}\]</div>
+<p>Then update both critics using ICL:</p>
+<div class="eq">\[\boxed{L_i = \left(\bar{Q}_{w_i}(S, \hat{U}) - y\right)^2}\]</div>
+<p>The critics are trained to predict the TD target at the interpolated distribution parameters.</p>
+</div>
+
+<div class="fig">
+<h4>Step 5: Update the actor periodically</h4>
+<p>Every \(N_d\) iterations, update the actor using:</p>
+<div class="eq">\[\boxed{\nabla_{\theta} J = \nabla_{\theta} \bar{\pi}_{\theta}(S)^T \nabla_U \bar{Q}_{w_1}(S, U)\Big|_{U = \bar{\pi}_{\theta}(S)}}\]</div>
+<p>The actor tries to increase its predicted expected return.</p>
+<h4>Step 6: Update target critics</h4>
+<p>Use:</p>
+<div class="eq">\[\bar{w}_i \leftarrow \tau w_i + (1 - \tau)\bar{w}_i\]</div>
+<p>Repeat.</p>
+</div></li>
+<li><p>They then test 5 settings :</p>
+<ol type="a">
+<li><p>Continuous control → DA-AC is competitive with standard DPG algorithms here</p></li>
+<li><p>Discrete control → Best performing here as well</p></li>
+<li><p>High-dimensional discrete control → DQN cant work here as computationally infeasible but, DA-AC works best</p></li>
+<li><p>Hybrid control → DA-AC is competitive</p></li>
+</ol></li>
+<li><p>They also did DA-AC vs DA-AC without ICL → Without ICL usually performs worse</p></li>
+<li><p>Some limitations of this : Our critic input is essentially (s,p1,..,pn) if n grows large this could be a problem, the ICL is biased, the AC structure is more general for some cases where specilaised (s,a) is better</p></li>
+</ol>
+
+</main>
+<footer>
+  <span>© 2026 Krrish Bhasin</span>
+</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Measuring the Reliability of Reinforcement Learning Algorithms - Krrish Bhasin</title>
+<meta name="description" content="My notes on Measuring the Reliability of Reinforcement Learning Algorithms.">
+<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]});"></script>
+</head>
+<body class="notes">
+<div class="page">
+<header>
+  <a class="brand" href="index.html">Krrish Bhasin</a>
+  <nav>
+    <a href="index.html">home</a>
+    <a href="ml.html">machine learning</a>
+    <a href="garden.html" class="active">garden</a>
+    <a href="horror.html">horror</a>
+  </nav>
+</header>
+<main>
+<p class="crumb"><a href="garden.html">&larr; garden</a></p>
+<h1>Measuring the Reliability of Reinforcement Learning Algorithms</h1>
+<p class="postmeta">paper notes</p>
+
+<ol class="paper">
+<li><p>Their entire point is that mean or median can not accurately tell us about the reliability of a RL algorithm, we need a better framework for evaluating RL algorithms</p></li>
+<li><p>The variation can be across timestep in one run (T), or across runs (R) or if we have a fixed policy run multiple times we get different results (due to the stochastic nature of the policy)</p>
+<p>The variation in R can be due to different initialisation of weights or using different seed</p>
+<p>The variation in T could be there is one algorithm and in the plot of mean_reward vs time, it has a lot of ups and downs which would imply it it not very stable, this could be because of forgetting</p></li>
+<li><p>We can measure this variability using dispersion and risk,</p>
+<p>For dispersion :</p>
+<p>We use Interquartile Range (IQR) for dispersion, the IQR measures the spread of the middle 50% of the observations and also IQR is extremely robust to outliers unlike mean</p>
+<p>For risk :</p>
+<p>We can’t use IQR for risk because IQR focuses on the middle 50% of the observations and ignores the tails and could not capture catastrophic failures so, we use smth called Conditional Value at Risk (CVaR)</p>
+
+<div class="fig">
+<p>Suppose you have a sorted set of values.</p>
+<ul>
+<li>25th percentile: value below which approximately 25% of observations lie.</li>
+<li>75th percentile: value below which approximately 75% of observations lie.</li>
+</ul>
+<p>The interquartile range is:</p>
+<div class="eq">\[\boxed{IQR = Q_{75} - Q_{25}}\]</div>
+</div>
+
+<div class="fig">
+<p>If:</p>
+<div class="eq">\[VaR_{0.10}(X) = 50\]</div>
+<p>then approximately 10% of observations have values at or below 50.</p>
+</div>
+
+<div class="fig">
+<div class="eq">\[\boxed{CVaR_{\alpha}(X) = \mathbb{E}[X \mid X \leq VaR_{\alpha}(X)]}\]</div>
+</div></li>
+<li><p>If say the rollout returns in ascending order is : [10,40,50,60,70,80,90,100,110,120] and alpha = 0.2 so we are interested in the worst 20% of the observations, the worst 20% are : [10,40] so CVaR0.2 = (10+40)/2 = 25</p></li>
+<li value="4"><p>It is preferred that our CVaR is high and our IQR is also high</p></li>
+<li><p>Below is the table :</p></li>
+</ol>
+
+<div class="fig">
+<h4>The complete reliability framework</h4>
+<table class="tbl tbl-left">
+<thead><tr><th>Axis</th><th>Dispersion</th><th>Risk</th></tr></thead>
+<tbody>
+<tr><td>Across Time (T)</td><td>DT</td><td>SRT and LRT</td></tr>
+<tr><td>Across Runs (R)</td><td>DR</td><td>RR</td></tr>
+<tr><td>Fixed Policy (F)</td><td>DF</td><td>RF</td></tr>
+</tbody>
+</table>
+<p class="sub">DT: Dispersion across Time · SRT: Short-term Risk across Time · LRT: Long-term Risk across Time · DR: Dispersion across Runs · RR: Risk across Runs · DF: Dispersion across Fixed-Policy Rollouts · RF: Risk across Fixed-Policy Rollouts.</p>
+</div>
+
+<ol class="paper" start="6">
+<li><p>For DT : Say our sorted rollout returns are p=[10,20,15,40,35,50] we then do first order differencing (yt’ = yt - yt-1) so, it becomes [10,-5,25,-5,15] now we take a window of fixed size and calculate IQR over sliding windows so DT=IQR(local first differences), small DT means smooth changes in performance, large DT means unstable fluctuations in performance</p>
+<p>For SRT : If we have p = [22,32,15,45] then calculate as given below in the images</p>
+<p>A higher SRT is better</p>
+<p>For LRT : We use drawdown, say our algorthm the mean reward kept on increasing it reached a peak and then kept on falling, drawdown measures that fall and then we apply CVaR on that drawdown</p>
+<p>A value closer to zero is better</p>
+<p>The authors say to keep the evaluation frequency constant when comparing LRT across experiments</p>
+
+<div class="fig">
+<div class="eq">\[\Delta p_t^{\text{normalized}} = \frac{p_t - p_{t-1}}{t_t - t_{t-1}}\]</div>
+</div></li>
+</ol>
+
+<div class="fig">
+<p>Apply CVaR to the lower tail:</p>
+<div class="eq">\[\boxed{SRT = CVaR_{\alpha}(\Delta p_t^{\text{normalized}})}\]</div>
+</div>
+
+<div class="fig">
+<div class="eq">\[\boxed{Drawdown_T = R_T - \max_{t \leq T} R_t}\]</div>
+</div>
+
+<div class="fig">
+<div class="eq">\[\boxed{LRT = CVaR_{\alpha}(Drawdown)}\]</div>
+</div>
+
+<ol class="paper" start="7">
+<li><p>For DR : Each training run that we have produces a reward curve so if we ran n traning runs,  we would have p1,p2,…,pn so here, first we would apply low pass filtering here where the rapid small fluctuations are smoothed we do this as DT has already measured the fluctuations within a run, we want these with a run fluctuations to have a less impact and then we just apply IQR over them</p>
+<p>For RR : We just apply CVaR to the final performance across the training runs</p>
+<p>Higher RR is better</p>
+<p>run 1 → [20,-10,30]</p>
+<p>run 2 → [-20,10,-30]</p></li>
+</ol>
+
+<div class="fig">
+<div class="eq">\[\boxed{DR_t = IQR\left(p_1^{filtered}(t), p_2^{filtered}(t), \ldots, p_n^{filtered}(t)\right)}\]</div>
+</div>
+
+<div class="fig">
+<div class="eq">\[\boxed{RR = CVaR_{\alpha}(P_{\text{final, runs}})}\]</div>
+</div>
+
+<ol class="paper" start="8">
+<li><p>For DF : We run the frozen policy say n times and calculate the Gi and just do IQR over all of them</p>
+<p>For RF : We do smth similar but instead of IQR we use CVaR</p>
+<p>Higher RF is better</p>
+
+<div class="fig">
+<div class="eq">\[\boxed{DF = IQR(G_1, G_2, \ldots, G_n)}\]</div>
+</div>
+
+<div class="fig">
+<div class="eq">\[\boxed{RF = CVaR_{\alpha}(G_1, G_2, \ldots, G_n)}\]</div>
+</div></li>
+<li><p>For DT, we did the first order differencing as the plot we have considered is as fluctuations as, so by differencing we have removed the random changes that have acumulated, this is a form of difference-statitionary and not trend-stationary</p>
+<p>In difference-statitionary we have random shocks accumulate like here but in trend-stationary fluctuations occur around a deterministic trend</p>
+<p>The authors did the ADF test to determine which kind of stationary it is</p></li>
+</ol>
+
+<div class="fig">
+<div class="eq">\[y_t = y_{t-1} + b + \epsilon_t\]</div>
+<p>Where:</p>
+<ul>
+<li>\(b\) is a constant trend.</li>
+<li>\(\epsilon_t\) is a random shock.</li>
+<li>\(y_t\) is the current value.</li>
+</ul>
+</div>
+
+<ol class="paper" start="10">
+<li><p>The authors also mention to report the sliding winodw size in DT, frequency thresholds for filtering in DR and also the training run length, they also say to divide the traning in three time frames (beginning, middle, end)</p></li>
+<li><p>The algos they tested were REINFORCE, DDPG, PPO, SAC, TD3</p></li>
+<li><p>Suppose SAC has a better reliability ranking than TD3, we cannot immediately conclude SAC is genuinely more reliable because the difference could be due to random sampling or seed selection. To solve this we use : </p>
+<p>Bootstrap confidence intervals → Measure uncertainty in estimated metrics and rankings Permutation tests → Test whether the observed difference between two algorithms could have occurred by chance</p></li>
+</ol>
+
+</main>
+<footer>
+  <span>© 2026 Krrish Bhasin</span>
+</footer>
+</div>
+</body>
+</html>
