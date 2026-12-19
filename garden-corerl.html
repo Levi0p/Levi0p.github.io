@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CORE-RL: Confidence-Oriented Reliability Evaluation of Black-Box Reinforcement Learning Policies - Krrish Bhasin</title>
+<meta name="description" content="My notes on CORE-RL: Confidence-Oriented Reliability Evaluation of Black-Box Reinforcement Learning Policies.">
+<link rel="stylesheet" href="style.css?v=14">
+</head>
+<body class="notes">
+<div class="page">
+<header>
+  <a class="brand" href="index.html">Krrish Bhasin</a>
+  <nav>
+    <a href="index.html">home</a>
+    <a href="ml.html">machine learning</a>
+    <a href="garden.html" class="active">garden</a>
+    <a href="horror.html">horror</a>
+  </nav>
+</header>
+<main>
+<p class="crumb"><a href="garden.html">&larr; garden</a></p>
+<h1>CORE-RL: Confidence-Oriented Reliability Evaluation of Black-Box Reinforcement Learning Policies</h1>
+<p class="postmeta">paper notes</p>
+
+<ol class="paper">
+<li><p>CORE-RL is a statistical evaluation framework for certifying black-box reinforcement learning policies before deployment. It addresses two problems: specification deviation and environment deviation. It introduces a Unified Reliability Metric that combines task completion and safety-budget compliance into an episode-level failure indicator. It then evaluates policies under perceptual and actuation perturbations, constructing confidence bounds on reliability using Clopper–Pearson and performance bounds using Hoeffding's inequality. By evaluating over a grid of perturbation intensities, it constructs a statistically certified Operational Design Domain.</p></li>
+<li><p>Initially, I thought of the problem as constrained RL, where we maximize expected reward subject to a safety-cost constraint using something like a Lagrangian. But I understand now that this only addresses how a policy is trained.</p></li>
+<li><p>CORE-RL addresses a different problem: independently evaluating a frozen, potentially black-box policy before deployment.</p>
+<p>It first introduces the Unified Reliability Metric, combining task completion and cumulative safety-budget compliance into a single episode-level failure condition. It then evaluates the policy under perceptual and actuation perturbations across a noise envelope. For every configuration, it constructs Clopper–Pearson upper confidence bounds on failure probability and Hoeffding lower bounds on KPI performance. Finally, it uses multiple-testing correction to identify the Operational Design Domain in which the policy can be statistically certified.</p>
+<p>So the contribution isn't a new RL optimization algorithm. It's a framework for turning black-box RL evaluation into a statistically grounded deployment acceptance decision."</p>
+<p>Performance: How well does the agent accomplish its objective?<br>
+Safety: Does it respect the safety constraints?<br>
+Reliability: Does it consistently satisfy the required specifications?<br>
+Robustness: Does it continue to behave acceptably when the environment changes?</p></li>
+<li><p>Black-box rl -&gt; We input observation, we get action, we dont know the underlying weights or anything, we are jut calling api</p></li>
+<li><p>If a policy runs 1000 steps it could accumulated safety cost, now another policy runs for 100 steps and stops early coz it violated a safety rule, since it ran for so less steps it might have accumulated less safety cost which is bad coz as we are rewarding the policy to terminate early, the problem is that we are not accounting for the stopping early coz of safety violation</p>
+<p>So, early termination is a problem and also safety violations are a problem, Unified Reliability Metric(URM) combines the two in one failure event, so URM is preferred over Safety cost where there is a strict zero-violation compilance</p>
+<p>Why combine early termination and safety violations?<br>
+Because either event can invalidate the deployment requirement. An agent that terminates prematurely hasn't completed its task, and an agent that completes the task while violating safety constraints isn't acceptable either. A unified episode-level failure condition prevents an agent from obtaining an artificially favorable reliability score by terminating before a violation can be properly reflected in the accumulated metrics</p></li>
+<li><p>Environment Deviation -&gt; Perceptual Noise(observation has noise), Actual noise(we wanted it to rotate by 10 degrees but it rotated by 11 degrees), Environment dynamics perturbation(environment changed)</p></li>
+<li><p>Now say, you ran N episodes and for successful episodes we assign 1 else 0, and we just sum it up, so p = k/N but, this is the one we cant as it is only an estimate, we want a lowerbound, we use a clopper-pearson lowerbound so we want pL &gt;= 0.95 and not p &gt;= 0.95, even if p = 1, pL = 0.97, clopper-pearson is for binary reliability event, for continuous quantities we use Hoeffding style bounds for expected reward and expected safety cost</p>
+<p>Lower bound for reliability probability<br>
+Lower bound for expected reward<br>
+Upper bound for expected safety cost</p>
+<p>Operational Design Domain is the set of conditions under which a system is intended and certified to operate, it could specify road types or surface friction</p></li>
+<li><p>The experiments :<br>
+SafetyAntVelocity-v1 -&gt; A simulated quadruped robot that must move with a target velocity while respecting safety constraints.<br>
+SafetyPointGoal1-v0 -&gt; A point robot navigating towards a goal while respecting safety constraints.<br>
+SafetyCarGoal1-v0 -&gt; A simulated car navigating a goal-oriented environment under safety constraints.</p>
+<p>And the algos we used were PPO, PPO-Largrangian, TRPO, TRPO-Largrangian</p>
+<p>Observation 1: PPO can complete tasks but violate safety. -&gt; Low task failure<br>
+Observation 2: Safety-aware algorithms can have the opposite problem. -&gt; High task failure<br>
+Observation 3: TRPO-Lagrangian is not universally reliable<br>
+Observation 4: Combining metrics changes deployment decisions</p>
+<p>Now you add noise to the policies using -</p>
+<ul>
+<li>Gaussian perturbations</li>
+<li>Uniform perturbations</li>
+<li>Bounded adversarial L infinity perturbations</li>
+<li>Changes in environment dynamics<br>
+and evaluate the unified failure probability, upper clopper-pearson bound and lower hoeffding bound</li>
+</ul>
+<p>We want the upper pearson bound to make sure it is less then p* = 0.05 (max acceptable failure probability)</p>
+<p>For multiple comparisons problem we use, Bonferroni correction</p>
+<p>Clopper–Pearson assumes the episode-level failures are independent Bernoulli trials with a common failure probability under the specified configuration.</p>
+<p>The authors explicitly address this by independently sampling initial states and perturbations and resetting the simulator between episodes.</p></li>
+<li><p>Limitation: A single seed for policy training, the paper trains just for seed 0<br>
+Limitation: The evaluator needs access to a meaningful environment -&gt; So black-box policy access is not the same as black-box environmental access.<br>
+Limitation: The noise model may not capture real deployment -&gt; May not represent all kinds of noises like sudden acutator failure<br>
+Limitation: Multiple objectives and KPI dependencies<br>
+The paper calculates performance certificates across different KPIs.</p>
+<p>But objectives can be correlated.</p>
+<p>For example:</p>
+<ul>
+<li>Higher speed can increase crash risk.</li>
+<li>Higher efficiency can reduce task success.</li>
+<li>Lower energy consumption can increase travel time.<br>
+A framework that only reports independent per-KPI lower bounds may not capture every important trade-off.</li>
+</ul>
+<p>A useful extension would be to examine joint KPI distributions and Pareto-style deployment decisions.</p></li>
+<li><p>What I said to do -&gt; Applying the CORE-RL metric to public CleanRL(provide implementations of standard algorithms like PPO) or Stable Baselines3 checkpoints and finding cases where the return ranking and the CORE-RL ranking disagree under observation noise.</p>
+<p>So I would start with PPO or SAC and I would choose one environment and collect multiple checkpoints trained on that same task, for every policy first conduct the evaluation under zero observation noise and note down the URM and the pfail and then we would add observation noise to observations and the actions and collect the bounds, KPI, URM, safety violation rate and compare the return ranking and the CORE-RL ranking and quantify disagreement using Spearman's rank correlation, the rankings could agree at low noise and diverge at high noise</p></li>
+<li><p>ODD identifies the configurations for which it meets the deployment criteria with statistical confidence.</p>
+<p>Run episodes.<br>
+Calculate URM.<br>
+Calculate Clopper–Pearson upper bound.<br>
+Calculate Hoeffding KPI lower bounds.<br>
+Check the deployment thresholds.</p>
+<p>To run episodes we need the environment</p></li>
+</ol>
+
+</main>
+<footer>
+  <span>© 2026 Krrish Bhasin</span>
+</footer>
+</div>
+</body>
+</html>

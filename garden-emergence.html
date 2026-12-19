@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emergence of Human to Robot Transfer in Vision-Language-Action Models - Krrish Bhasin</title>
+<meta name="description" content="My notes on Emergence of Human to Robot Transfer in Vision-Language-Action Models.">
+<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]});"></script>
+</head>
+<body class="notes">
+<div class="page">
+<header>
+  <a class="brand" href="index.html">Krrish Bhasin</a>
+  <nav>
+    <a href="index.html">home</a>
+    <a href="ml.html">machine learning</a>
+    <a href="garden.html" class="active">garden</a>
+    <a href="horror.html">horror</a>
+  </nav>
+</header>
+<main>
+<p class="crumb"><a href="garden.html">&larr; garden</a></p>
+<h1>Emergence of Human to Robot Transfer in Vision-Language-Action Models</h1>
+<p class="postmeta">paper notes</p>
+
+<ol class="paper">
+<li><p>Can a robot learn tasks just from human demonstrations without us having to tell it to translate human movements to robot movements is the core of this paper and they say a sufficiently diverse pretrained model can achieve this</p></li>
+<li><p>VLA take in observation ussing camera and language that the instructor would say and based on that determine an action</p></li>
+<li><p>Their thinking if of a cross embodiment VLA that you train the model single arm robots, dual arm robots across different embodies and the model will then come up with a general overall representation which later can then be used for human embodiment</p></li>
+<li><p>The pi0.5 model used here has a VLM backbone (understand what is happening) and an action expert (generate physical movements to understand the task)</p></li>
+</ol>
+
+<div class="fig">
+<h4>4.3 Why does subtask prediction resemble chain-of-thought?</h4>
+<p>The paper compares this to chain-of-thought reasoning in language models.</p>
+<p>The idea is that rather than directly predicting actions from the original instruction, the model first predicts a short intermediate description.</p>
+<p>Formally:</p>
+<div class="eq">\[p(l_t^{subtask} \mid o_t, l_t)\]</div>
+<p>Then the intermediate subtask conditions action generation:</p>
+<div class="eq">\[\pi_{\theta}(a_{t:t+H} \mid o_t, l_t^{subtask})\]</div>
+<p>For example:</p>
+<p>Original instruction: "Organize the dresser."</p>
+<p>Predicted subtask: "Put the necklace in the jewelry box."</p>
+<p>Predicted action: Move the left arm toward the necklace, grasp it, and place it inside the box.</p>
+<p>This makes long-horizon manipulation easier to organize.</p>
+<p>An important distinction: the subtask is a supervised language prediction, not necessarily unrestricted reasoning like an LLM producing a free-form chain of thought.</p>
+</div>
+
+<div class="fig">
+<p>The FAST method addresses this.</p>
+<p><strong>FAST = Frequency-space Action Sequence Tokenization.</strong></p>
+<p>Its key idea is to use the Discrete Cosine Transform (DCT) to compress action trajectories.</p>
+<p>You might have encountered DCT in JPEG image compression.</p>
+<p>The general process is:</p>
+<ol>
+<li>Start with a continuous action trajectory.</li>
+<li>Transform the time-series into frequency-domain coefficients.</li>
+<li>Quantize and compress the resulting representation.</li>
+<li>Convert it into a sequence of discrete tokens.</li>
+<li>Train an autoregressive model to predict those tokens.</li>
+</ol>
+<p>Why use frequency-space representations?</p>
+<p>Because they can represent the broad movement pattern compactly instead of requiring the model to predict every highly correlated timestep independently.</p>
+<p>The authors of FAST showed that this can improve autoregressive VLA training, particularly for dexterous and high-frequency control. <span class="tag">arXiv</span></p>
+</div>
+
+<ol class="paper" start="5">
+<li><p>To train the VLA we either use the FAST or flow matching, in flow matching our goal is to predict action sequences, we start with a very noisy action sequence and then like diffusion the neural network reduces the noise till we have an action trajectory</p>
+<p>FAST is discrete action prediction</p>
+<p>Flow Matching is continuous action prediction</p></li>
+</ol>
+
+<div class="fig">
+<p>The authors want to answer:</p>
+<p>Can we take human video, represent it in a manner useful to the existing VLA, and fine-tune the VLA without building a separate alignment mechanism?</p>
+<p>They introduce a method referred to as:</p>
+<div class="eq">\[\boxed{\pi_{0.5} + \text{ego}}\]</div>
+<p>Here, ego refers to egocentric human video data.</p>
+</div>
+
+<ol class="paper" start="6">
+<li><p>There are three cameras, head, left arm and right arm but right now we are just providing images for it to predict actions we also need to provide info about movement for which we use SLAM (Simulataneous Localaization and Mapping) to figure out how the camera is moving and 3D Hand tracking to see how the hand is moving relative to the head camera</p></li>
+<li><p>Now humans have human joints and wrists and the robot could have completely diff kinds of joints so instead of trying to map those joints we see how the hand is moving using end-effector representation, to represent hand or gripper we need 6 numbers or 6 DoFs</p></li>
+<li><p>We also have subtask annotation like pick up the necklace then put it in the box and the finetuning data mixture is half human and half robot, they simply finetune the existing VLA with this</p></li>
+</ol>
+
+<div class="fig">
+<h3 class="figh">7. Results: did human-to-robot transfer actually work?</h3>
+<span class="tag">Main experimental result</span>
+<p>The authors compare:</p>
+<ul>
+<li>Original π<sub>0.5</sub>, fine-tuned on robot data.</li>
+<li>π<sub>0.5</sub> + ego, fine-tuned on robot and human data.</li>
+</ul>
+<p>Here are the results shown in Figure 7.</p>
+<table class="tbl">
+<thead><tr><th>Task</th><th>Robot-only</th><th>Human + robot</th></tr></thead>
+<tbody>
+<tr><td>Bussing</td><td>53%</td><td>63%</td></tr>
+<tr><td>Spice</td><td>32%</td><td>71%</td></tr>
+<tr><td>Dresser</td><td>25%</td><td>50%</td></tr>
+<tr><td>Eggs</td><td>~27%</td><td>~52%</td></tr>
+<tr><td>Average</td><td>~34%</td><td>~59%</td></tr>
+</tbody>
+</table>
+</div>
+
+<ol class="paper" start="9">
+<li><p>The central observation is that human data becomes more useful as the diversity of robot pretraining increases</p></li>
+<li><p>There is a high level policy that sees what to do and low policy to see how to do it, transferring human knowledge at both levels is more effective also more cameras are not automatically better coz depends on the task if that much is needed</p></li>
+</ol>
+
+</main>
+<footer>
+  <span>© 2026 Krrish Bhasin</span>
+</footer>
+</div>
+</body>
+</html>

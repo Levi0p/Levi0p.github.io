@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temporal Consistency Improves Generalization in Contextual Offline Meta Reinforcement Learning - Krrish Bhasin</title>
+<meta name="description" content="My notes on Temporal Consistency Improves Generalization in Contextual Offline Meta Reinforcement Learning.">
+<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]});"></script>
+</head>
+<body class="notes">
+<div class="page">
+<header>
+  <a class="brand" href="index.html">Krrish Bhasin</a>
+  <nav>
+    <a href="index.html">home</a>
+    <a href="ml.html">machine learning</a>
+    <a href="garden.html" class="active">garden</a>
+    <a href="horror.html">horror</a>
+  </nav>
+</header>
+<main>
+<p class="crumb"><a href="garden.html">&larr; garden</a></p>
+<h1>Temporal Consistency Improves Generalization in Contextual Offline Meta Reinforcement Learning</h1>
+<p class="postmeta">paper notes</p>
+
+<ol class="paper">
+<li><p>Essentially the paper is saying we shouldnt just be interested in task representation, that we are able to obtain z and tell this is environment a and this is environment b but we should also tell how the model’s action will cause the environment to change so say if env a is slippery so it will understand that use less force, we need to know p(st+1 | st,at)</p></li>
+<li><p>Contrastive Learning → Make representations of related samples similar and for unrelated different, infoNCE is the loss used here for that (given one task representation tell other representations belonging to the same task)</p>
+<p>Now using this loss it could tell zA ≠ zB but it cant tell the physical differences b/w the two environments</p>
+<p>So, they propose a contextual world model (also remember kere xt = latent state and zt = task representation, latent state means compressed version of the observation (the speed of the robot, the angle of the arm) and task representation is what kind of env am i in?), in this to determine the next latent state we pass the prev latent state + action + task representation and we also calculate reward this way as shown below and same for action-value and value</p>
+<p>Temporal consistency is just if we know the current latent state, the action to take and the task representation we should be able to predict the next latent state</p></li>
+</ol>
+
+<div class="fig">
+<h4>3.1 What is InfoNCE?</h4>
+<p>InfoNCE is a commonly used contrastive loss.</p>
+<p>A simplified form is:</p>
+<div class="eq">\[\mathcal{L}_{\text{InfoNCE}} = -\log \frac{\exp(\mathrm{sim}(z, z^{+})/\tau)}{\exp(\mathrm{sim}(z, z^{+})/\tau) + \sum_{j} \exp(\mathrm{sim}(z, z_{j}^{-})/\tau)}\]</div>
+<p>Here:</p>
+<ul>
+<li>\(z\): anchor representation.</li>
+<li>\(z^{+}\): positive representation from the same task.</li>
+<li>\(z_{j}^{-}\): negative representations from other tasks.</li>
+<li>\(\mathrm{sim}\): similarity function, often cosine similarity.</li>
+<li>\(\tau\): temperature parameter.</li>
+</ul>
+<p>The objective encourages the anchor to be more similar to its positive than to its negatives.</p>
+</div>
+
+<div class="fig">
+<span class="tag">State representation</span>
+<div class="eq">\[x_t = F_{\phi}(s_t)\]</div>
+<p>Describes the current state of the environment.</p>
+<p>Example: current robot position, velocity and configuration.</p>
+<hr>
+<span class="tag">Task representation</span>
+<div class="eq">\[z = E_{\theta}(\mathcal{C})\]</div>
+<p>Describes which task the agent is performing.</p>
+<p>Example: the robot is operating on slippery ground.</p>
+</div>
+
+<div class="fig">
+<h4>1. Context encoder</h4>
+<div class="flow">
+<p><b>Transition history</b></p>
+<p>\((s, a, r, s')\)</p>
+<p>↓</p>
+<p><b>Context encoder \(E_{\theta}\)</b></p>
+<p>↓</p>
+<p>\(z\)</p>
+<p class="cap">Task representation</p>
+</div>
+<h4>2. Observation encoder</h4>
+<div class="flow">
+<p><b>Current observation \(s_t\)</b></p>
+<p>↓</p>
+<p><b>Observation encoder \(F_{\phi}\)</b></p>
+<p>↓</p>
+<p>\(x_t\)</p>
+<p class="cap">Latent state</p>
+</div>
+<h4>3. Contextual world model</h4>
+</div>
+
+<div class="fig">
+<h4>8.3 Latent dynamics model</h4>
+<div class="eq">\[\boxed{\hat{x}_{t+1} = D_{\phi}(x_t, a_t, z)}\]</div>
+<p>This predicts the next latent state.</p>
+<p>Three inputs are important:</p>
+<ul>
+<li>\(x_t\): current latent state.</li>
+<li>\(a_t\): action taken.</li>
+<li>\(z\): task representation.</li>
+</ul>
+<p>Why does it need \(z\)?</p>
+<p>Because the same action in the same state can have different consequences in different tasks.</p>
+<p>For example, applying the same torque to a robot on normal ground and slippery ground may produce different movement.</p>
+<p>The model needs to know the task to predict correctly.</p>
+<h4>8.4 Reward model</h4>
+<div class="eq">\[\boxed{\hat{r}_t = R_{\phi}(x_t, a_t, z)}\]</div>
+</div>
+
+<div class="fig">
+<h4>8.5 Q-function and value function</h4>
+<p>The paper also learns:</p>
+<div class="eq">\[Q_{\psi}(x_t, a_t, z)\]</div>
+<p>and:</p>
+<div class="eq">\[V_{\omega}(x_t, z)\]</div>
+<p>Remember:</p>
+<ul>
+<li>Q-function: How good is taking action \(a_t\) in state \(x_t\), given task \(z\)?</li>
+<li>Value function: How good is being in state \(x_t\), given task \(z\)?</li>
+</ul>
+<p>Both are conditioned on the task representation.</p>
+<h4>8.6 Policy</h4>
+<p>Finally:</p>
+<div class="eq">\[\boxed{a_t \sim \pi_{\eta}(a_t \mid x_t, z)}\]</div>
+<p>The policy receives the current latent state and task representation and selects an action.</p>
+</div>
+
+<ol class="paper" start="3">
+<li><p>Now we use multi step temporal consistency in which we use predicted latent states to predict more latent states in the future as shown below, this forces the model to learn representations for a longer trajectory</p>
+<p>Below is also the temporal consistency loss, we want to minimise the difference between</p>
+<p>the next latent state predicted by the world model and the actual next latent state obtained from the observation encoder's target network, the model must predcit future latent states and future rewards</p></li>
+</ol>
+
+<div class="fig">
+<h4>Multi-step prediction</h4>
+<p>Now suppose we want to predict three future steps.</p>
+<p>First:</p>
+<div class="eq">\[\hat{x}_{t+1} = D(x_t, a_t, z)\]</div>
+<p>Then we use the predicted latent state as the next input:</p>
+<div class="eq">\[\hat{x}_{t+2} = D(\hat{x}_{t+1}, a_{t+1}, z)\]</div>
+<p>Then:</p>
+<div class="eq">\[\hat{x}_{t+3} = D(\hat{x}_{t+2}, a_{t+2}, z)\]</div>
+<p>Notice something important.</p>
+<p>After the initial step, we are using the model's own predictions rather than the actual future states.</p>
+<p>This is called <strong>autoregressive rollout</strong> or recursive prediction.</p>
+</div>
+
+<div class="fig">
+<div class="eq">\[\boxed{\begin{aligned}\mathcal{L}_{\text{TC}}(\theta, \phi) = \sum_{h=0}^{H-1} \gamma^{h} \Big[ &\big\| D_{\phi}(\hat{x}_{t+h}, a_{t+h}, z) - x_{t+h+1} \big\|_2^2 \\ &+ \big\| R_{\phi}(\hat{x}_{t+h}, a_{t+h}, z) - r_{t+h} \big\|_2^2 \Big]\end{aligned}}\]</div>
+</div>
+
+<ol class="paper" start="4">
+<li><p>Temporal consistency forces the model to encode the friction-related information necessary to predict movement</p>
+<p>Contrastive learning additionally encourages their task representations to be distinguishable</p></li>
+<li><p>The authors investigated TC, TC + Contrastive learning, Contrastive learning, the best results were when both were used</p></li>
+<li><p>All of the above was for traning and dealing with latent world model but now, we want to train the actual policy and for that we use a modified IQL so, first we determine V and sue expectile regresssion, then we determine Q-function and then we adjust our policy (that A is the advantage function in the loss of policy equation)</p></li>
+</ol>
+
+<div class="fig">
+<p>IQL first learns a value function:</p>
+<div class="eq">\[V_{\omega}(x_t, z)\]</div>
+<p>It learns this using expectile regression:</p>
+<div class="eq">\[\mathcal{L}_V(\omega) = \mathbb{E}\left[\mathcal{L}_2^{\tau}\left(Q_{\bar{\psi}}(x_t, a_t, z) - V_{\omega}(x_t, z)\right)\right]\]</div>
+</div>
+
+<div class="fig">
+<p>A simplified TD target is:</p>
+<div class="eq">\[y_t = r_t + \gamma V(x_{t+1}, z)\]</div>
+<p>Then:</p>
+<div class="eq">\[\mathcal{L}_Q = \mathbb{E}[(Q(x_t, a_t, z) - y_t)^2]\]</div>
+</div>
+
+<div class="fig">
+<p>The paper uses advantage-weighted regression:</p>
+<div class="eq">\[\mathcal{L}_{\pi}(\eta) = \mathbb{E}\left[\exp(A/\mathcal{B}) \log \pi_{\eta}(a_t \mid x_t, z)\right]\]</div>
+</div>
+
+<ol class="paper" start="7">
+<li><p>Also EXTREMELY IMP : The model doesnt use the world model for planning as in it doesnt simulate future trajectories, it just uses the world model for representation i.e to xt+1 and rt, it learns the policy using IQL</p></li>
+<li><p>Q1 : What if we use the world model for planning and to learn the policy?</p></li>
+<li><p>The benchmarks they used were MuJuCo, Meta-World and Contextual DeepMind Control</p></li>
+<li><p>The offline datasets were generated using DroQ</p></li>
+<li><p>Q2 : How do you know which dimensions to set for x and z?</p></li>
+<li><p>Feature rank measures how many dimensions are needed to capture almost all the variance in the learned features.</p></li>
+<li><p>The three errors they have mentioned are : Abstraction error, World model error and Task inferece error</p></li>
+</ol>
+
+</main>
+<footer>
+  <span>© 2026 Krrish Bhasin</span>
+</footer>
+</div>
+</body>
+</html>
