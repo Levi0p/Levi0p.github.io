@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guarantees on Robot System Performance Using Stochastic Simulation Rollouts - Krrish Bhasin</title>
+<meta name="description" content="My notes on Guarantees on Robot System Performance Using Stochastic Simulation Rollouts.">
+<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]});"></script>
+</head>
+<body class="notes">
+<div class="page">
+<header>
+  <a class="brand" href="index.html">Krrish Bhasin</a>
+  <nav>
+    <a href="index.html">home</a>
+    <a href="ml.html">machine learning</a>
+    <a href="garden.html" class="active">garden</a>
+    <a href="horror.html">horror</a>
+  </nav>
+</header>
+<main>
+<p class="crumb"><a href="garden.html">&larr; garden</a></p>
+<h1>Guarantees on Robot System Performance Using Stochastic Simulation Rollouts</h1>
+<p class="postmeta">paper notes</p>
+
+<ol class="paper">
+<li><p>Their entire premise is if we can from a finite number of simulations n determine if a policy will perform well despite uncertainity in the envirnoment and the robot? Clearly sample average is not gonna do, as say we just run for n=100 and nothing catastrophic happens but for every 500 simulations, the policy gets a catastrophic outcome so then how to claim the policy is safe</p>
+<p>For the same policy, rollouts can be different because of the stocastic nature of the policy</p>
+<p>The paper says it supports open loop policy (a predetermined sequence of actions without adapting to observed state) and closed loop policy</p></li>
+<li><p>A rollout has lots of states and actions so compress all that in one number so they introduce smth called trajectory cost which is just one number with which we can know how the rollout went i.e</p>
+
+<div class="fig">
+<p>The authors introduce a trajectory cost:</p>
+<div class="eq">\[\boxed{J(X,U) = c_T(X_T) + \sum_{t=0}^{T-1} c_t(X_t,U_t)}\]</div>
+<p>Let's break this down.</p>
+<ul>
+<li>\(c_t(X_t,U_t)\): cost incurred at timestep \(t\).</li>
+<li>\(c_T(X_T)\): terminal cost.</li>
+<li>\(J(X,U)\): total cost of the entire trajectory.</li>
+</ul>
+<p>For a walking robot, we might define:</p>
+<div class="eq">\[c_t(x_t,u_t) = \underbrace{w_1\|v_t - v_{\text{desired}}\|^2}_{\text{walking error}} + \underbrace{w_2\|u_t\|^2}_{\text{control effort}}\]</div>
+<p>And the terminal cost might penalize falling.</p>
+<p>The weights \(w_1, w_2\) determine how much we care about each component.</p>
+</div></li>
+<li><p>A few assumptions : </p>
+<ol type="a">
+<li><p>The rollouts have to be indepently and identically distributed (iid)</p></li>
+<li><p>the p(st+1 | st,at) should be accurate </p></li>
+</ol></li>
+<li><p>Order statistics : </p>
+
+<div class="fig">
+<p>Suppose we obtain these 10 trajectory costs:</p>
+<div class="eq">\[[15, 8, 20, 12, 5, 30, 10, 18, 7, 25]\]</div>
+<p>Sort them in ascending order:</p>
+<div class="eq">\[[5, 7, 8, 10, 12, 15, 18, 20, 25, 30]\]</div>
+<p>These sorted samples are called order statistics.</p>
+<p>The paper uses the notation:</p>
+<div class="eq">\[J_{(1)}, J_{(2)}, \ldots, J_{(n)}\]</div>
+</div></li>
+<li><p>Binomial Distribution : (Also remember 90 percentile cost = 25 then, 90% of the rollouts have cost ≤ 25 and 10% have cost &gt; 25)</p>
+
+<div class="fig">
+<p>The probability of observing exactly \(k\) successes is:</p>
+<div class="eq">\[P(K = k) = \binom{n}{k} p^k (1-p)^{n-k}\]</div>
+<p>The cumulative binomial distribution is:</p>
+<div class="eq">\[\text{Bin}(k; n, p) = P(K \leq k)\]</div>
+</div></li>
+<li><p>Now we cant directly compute the quantities E[J], VaR(J) and CVaR(J) so they talk about some theorems now -</p>
+<p>Getting upperbound on VaR(J) : First set a τ =0.9 (means 90 percentile) and confidence (ρ=0.05 means 95% confidence) → Sort the rollouts as in obtain the order statistics for the n iid rollouts → Find the smallest k satisfying below, and then Jk will be out upperbound for VaR(J) (We also need a min no of samples n to obtain a valid index as shown below)</p>
+
+<div class="fig">
+<div class="eq">\[\boxed{\text{Bin}(k-1; n, \tau) \geq 1 - \delta}\]</div>
+</div>
+
+<div class="fig">
+<div class="eq">\[\boxed{\overline{\text{VaR}}_{\tau} = J_{(k)}}\]</div>
+</div>
+
+<div class="fig">
+<div class="eq">\[\boxed{n \geq \left\lceil \frac{\ln \delta}{\ln \tau} \right\rceil}\]</div>
+</div>
+
+<p>Getting upperbound on E[J] : For this we use the Dvoretzky–Kiefer–Wolfowitz (DKW) inequality as shown below</p>
+
+<div class="fig">
+<p>The authors use the DKW gap:</p>
+<div class="eq">\[\epsilon = \sqrt{\frac{-\ln \delta}{2n}}\]</div>
+<p>They choose the smallest index \(k\) satisfying:</p>
+<div class="eq">\[\boxed{\frac{k}{n} - \epsilon \geq 0}\]</div>
+<p>Then the upper bound is:</p>
+<div class="eq">\[\boxed{\overline{\mathbb{E}} = \epsilon J_{\text{ub}} + \left(\frac{k}{n} - \epsilon\right) J_{(k)} + \frac{1}{n}\sum_{i=k+1}^{n} J_{(i)}}\]</div>
+<p>The theorem guarantees:</p>
+<div class="eq">\[\boxed{P\left(\mathbb{E}[J] \leq \overline{\mathbb{E}}\right) \geq 1 - \delta}\]</div>
+</div>
+
+<p>Getting upperbound of CVaR(J) : If we set τ =0 then, we will just get the upperbound on E[J] which is exactly above, also this has a min sample requirement</p>
+
+<div class="fig">
+<p>They choose the smallest \(k\) satisfying:</p>
+<div class="eq">\[\boxed{\frac{k}{n} - \epsilon - \tau \geq 0}\]</div>
+<p>Then:</p>
+<div class="eq">\[\boxed{\overline{\text{CVaR}}_{\tau} = \frac{1}{1-\tau}\left[\epsilon J_{\text{ub}} + \left(\frac{k}{n} - \epsilon - \tau\right) J_{(k)} + \frac{1}{n}\sum_{i=k+1}^{n} J_{(i)}\right]}\]</div>
+<p>And the guarantee is:</p>
+<div class="eq">\[\boxed{P\left(\text{CVaR}_{\tau}(J) \leq \overline{\text{CVaR}}_{\tau}\right) \geq 1 - \delta}\]</div>
+</div>
+
+<div class="fig">
+<div class="eq">\[\boxed{n \geq -\frac{\ln \delta}{2(1-\tau)^2}}\]</div>
+</div>
+
+<p>Upperbound on failure probability : The procedure is simple, say we run n simulations, we get failure in k of them then we can not simply say that our failure rate is k/n, we need to include for the statistical uncertainity for that we do the below, first obtain k, now we dont know the actual failure probability q, but lets say it is q’ which is between 0 and 1, so try for q’ for every value b/w 0 and 1 in the equation below and obtain the max q’ which satisfies below</p>
+
+<div class="fig">
+<p>Each rollout either succeeds or fails:</p>
+<div class="eq">\[J_i \in \{0, 1\}\]</div>
+<p>Let:</p>
+<div class="eq">\[k = \sum_{i=1}^{n} J_i\]</div>
+<p>be the total number of observed failures.</p>
+<p>The true failure probability is:</p>
+<div class="eq">\[q = P(J = 1)\]</div>
+<p>The authors define the upper bound:</p>
+<div class="eq">\[\boxed{\overline{q} = \max\left\{q' \in [0,1] : \text{Bin}(k; n, q') \geq \delta\right\}}\]</div>
+<p>The resulting guarantee is:</p>
+<div class="eq">\[\boxed{P(q \leq \overline{q}) \geq 1 - \delta}\]</div>
+</div></li>
+<li><p>One way we can use our calculation of upperbound to know if a chance constraint is satisfied</p>
+
+<div class="fig">
+<div class="eq">\[\boxed{\text{VaR}_{\tau}(g) \leq 0 \iff P(g \leq 0) \geq \tau}\]</div>
+</div></li>
+<li><p>How they tested the whole thing : </p>
+<ol type="a">
+<li><p>They have 1000 independent batches with 100 rollouts each, for each batch they come up with bounds, what they found was that, they want to see if 80% of the bounds are abive the true performance measure and they found that VaR and failure probability bounds are tight for 100 rollouts but, expected value and CVaR are loose for 100 rollouts</p></li>
+<li><p>They generate 20 random policies, run batches of 10 rollouts for each, and check whether the test incorrectly accepts policies whose actual success probability is below 70%, they find that the probability of falsely accepting an unsafe policy stays below δ =0.2 they also observe that increasing the number of rollouts improves the test's ability to distinguish safe from unsafe policies</p></li>
+</ol></li>
+<li><p>Now the above bounds are done so in mind that the simulation is as good as reality, but what if reality is worse then the simulation how would we adjust our bounds for that?</p>
+
+<div class="fig">
+<p>\(\alpha\) represents the <strong>maximum one-sided discrepancy between the simulated cost distribution and the true real-world cost distribution.</strong></p>
+<p>In this paper:</p>
+<div class="eq">\[\boxed{\alpha = \sup_{x}\left[F_{\text{sim}}(x) - F_{\text{true}}(x)\right]}\]</div>
+</div>
+
+<p>VaR under distribution shift : Since our simulation can be worse say by alpha, we take the τ + α percentile instead but initially we had 1 − δ confidence using this newer percentile we will end up with a different confidence which we recalculate then as shown below</p>
+
+<div class="fig">
+<p>Suppose we construct a VaR bound using simulation samples with nominal error rate:</p>
+<div class="eq">\[\delta_{\text{sim}}\]</div>
+<p>Under a one-sided distribution shift bounded by \(\alpha\), the authors show that:</p>
+<div class="eq">\[\boxed{\text{VaR}_{\tau}(J_{\text{true}}) \leq \text{VaR}_{\tau+\alpha}(J_{\text{sim}})}\]</div>
+<p>at the relevant population-distribution level.</p>
+<p>The interpretation is:</p>
+<p>If the real distribution is worse than the simulated distribution by at most \(\alpha\), then bounding a higher quantile in simulation can account for that mismatch.</p>
+<p>For example, if:</p>
+<div class="eq">\[\tau = 0.90, \qquad \alpha = 0.05\]</div>
+<p>we should account for the real-world 90th percentile using the simulated 95th percentile.</p>
+</div>
+
+<div class="fig">
+<p>The sequence is:</p>
+<p>1. <strong>Initially:</strong> You want to bound the 90th percentile with 90% confidence.</p>
+<p>2. <strong>Distribution shift:</strong> Suppose \(\alpha = 0.05\).</p>
+<p>3. <strong>Adjust the percentile:</strong> You now use the 95th percentile of the simulation distribution instead of the 90th percentile.</p>
+<p>4. <strong>Recalculate confidence:</strong> You keep the same order-statistic index \(k^*\), but calculate how much confidence it actually provides for the 95th percentile.</p>
+<div class="eq">\[\delta_{\text{true}} = 1 - \text{Bin}(k^* - 1; n, 0.95)\]</div>
+<p>5. <strong>Actual confidence:</strong></p>
+<div class="eq">\[\boxed{\text{Confidence} = 1 - \delta_{\text{true}}}\]</div>
+</div>
+
+<p>Expected value and CVaR under distribution shift : </p>
+
+<div class="fig">
+<p>Recall the DKW gap:</p>
+<div class="eq">\[\epsilon = \sqrt{\frac{-\ln \delta_{\text{sim}}}{2n}}\]</div>
+<p>Under distribution shift, the effective gap becomes:</p>
+<div class="eq">\[\epsilon - \alpha\]</div>
+<p>The resulting error rate is:</p>
+<div class="eq">\[\boxed{\delta_{\text{true}} = e^{-2n(\epsilon-\alpha)^2}}\]</div>
+</div>
+
+<p>Failure probability under distribution shift : </p>
+
+<div class="fig">
+<p>For a binary failure model:</p>
+<div class="eq">\[q_{\text{true}} \leq q_{\text{sim}} + \alpha\]</div>
+<p>This follows directly from the one-sided CDF distance in the binary setting.</p>
+<p>The authors also derive the corresponding confidence degradation using the binomial distribution.</p>
+<p>The key takeaway from Section VI:</p>
+<p><strong>A statistically valid guarantee in simulation does not automatically remain valid in reality.</strong></p>
+<p>The amount of distribution shift matters.</p>
+</div></li>
+<li><p>Now say we anticipate this α distribution shift, the above gives us the update the confidence levels but can we anticipate this α and have bounds having the same confidence?</p>
+<p>For VaR : To have the same confidence we just consider τ + α percentile instead of τ percentile</p>
+
+<div class="fig">
+<h4>9.1 Robust VaR bound</h4>
+<p>The authors show:</p>
+<div class="eq">\[\boxed{\overline{\text{VaR}}_{\tau}(\alpha) = \overline{\text{VaR}}_{\tau+\alpha}}\]</div>
+<p>In other words, instead of bounding the \(\tau\)-quantile, we bound the more conservative \((\tau + \alpha)\)-quantile.</p>
+<p>The confidence level is then maintained at the desired:</p>
+<div class="eq">\[1 - \delta\]</div>
+</div>
+
+<p>For expected value and CVaR : </p>
+
+<div class="fig">
+<h4>9.2 Robust expected-value and CVaR bounds</h4>
+<p>For these bounds, the modification is:</p>
+<div class="eq">\[\boxed{\epsilon' = \epsilon + \alpha}\]</div>
+<p>You replace the original DKW gap with the enlarged gap when constructing the bound.</p>
+</div>
+
+<p>For failure probability : </p>
+
+<div class="fig">
+<h4>9.3 Robust failure-probability bound</h4>
+<p>The authors derive:</p>
+<div class="eq">\[\boxed{\overline{q}(\alpha) = \max\left\{q' \in [0,1] : \text{Bin}(k; n, q' - \alpha) \geq \delta\right\}}\]</div>
+<p>Here, \(k\) is the number of observed simulation failures.</p>
+</div></li>
+<li><p>Final thing they talk about is policy selection, we have trained m policies we cant simply just pick the one with the lowest upper bound so the plan is, generate m policies → execute each policy for n independent simulation rollouts → calculate its performance bound using the corrected error rate → choose the policy with the lowert upper bound</p>
+<p>testing multiple policies and picking the best can make us overconfident, so we tighten the confidence requirement for each policy to preserve the overall guarantee</p>
+
+<div class="fig">
+<p>The authors solve this using a multiple-hypothesis correction.</p>
+<p>We want the final selected policy to have confidence at least:</p>
+<div class="eq">\[1 - \delta\]</div>
+<p>We therefore require each individual bound to have confidence:</p>
+<div class="eq">\[1 - \bar{\delta}\]</div>
+<p>where:</p>
+<div class="eq">\[\boxed{\bar{\delta} = 1 - (1 - \delta)^{1/m}}\]</div>
+<p>This is the Šidák correction.</p>
+</div></li>
+</ol>
+
+</main>
+<footer>
+  <span>© 2026 Krrish Bhasin</span>
+</footer>
+</div>
+</body>
+</html>
