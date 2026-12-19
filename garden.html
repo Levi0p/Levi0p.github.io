@@ -25,33 +25,33 @@
 <article class="post">
   <h2><a href="garden-guarantees.html">Guarantees on Robot System Performance Using Stochastic Simulation Rollouts</a></h2>
   <p class="postmeta">RL evaluation · statistics · robotics · paper notes</p>
-  <p>How to go from a finite number of simulation rollouts to upper bounds on VaR, expected cost, CVaR and failure probability, what happens to those bounds when reality is worse than the simulator, and how to pick the best of many policies without fooling yourself.</p>
+  <p>how to tell if a robot policy is safe from a limited number of simulation runs and what to do when the real world is worse than the simulator</p>
 </article>
 <article class="post">
   <h2><a href="garden-da.html">Distributions as Actions: A Unified Framework for Diverse Action Spaces</a></h2>
   <p class="postmeta">policy gradients · actor critic · action spaces · paper notes</p>
-  <p>Letting the actor hand the whole action distribution to the critic instead of one sampled action, the DA-MDP, why DA-PG has lower variance than LR and RP, interpolated critic learning and the full DA-AC algorithm built on TD3.</p>
+  <p>the actor gives the critic the whole action distribution instead of one sampled action and that makes the policy gradient less noisy</p>
 </article>
 <article class="post">
   <h2><a href="garden-reliability.html">Measuring the Reliability of Reinforcement Learning Algorithms</a></h2>
   <p class="postmeta">RL evaluation · statistics · paper notes</p>
-  <p>Why mean or median reward doesn't tell you how reliable an RL algorithm is, dispersion with IQR and risk with CVaR, the seven metrics across time, runs and fixed policy rollouts and how to check if a ranking is real.</p>
+  <p>average reward does not tell you how reliable an rl algorithm is so this paper gives better ways to measure it</p>
 </article>
 <h3 class="month">November 2026</h3>
 <article class="post">
   <h2><a href="garden-temporal.html">Temporal Consistency Improves Generalization in Contextual Offline Meta Reinforcement Learning</a></h2>
   <p class="postmeta">offline meta RL · world models · IQL · paper notes</p>
-  <p>Why knowing which task you are in isn't enough and the model also has to predict how its actions change the environment, the contextual world model, multi step temporal consistency and how the policy gets trained with IQL.</p>
+  <p>knowing which task you are in is not enough and the model also has to predict how its actions change the world</p>
 </article>
 <article class="post">
   <h2><a href="garden-emergence.html">Emergence of Human to Robot Transfer in Vision-Language-Action Models</a></h2>
   <p class="postmeta">VLAs · robotics · human video · paper notes</p>
-  <p>Can a robot learn from human videos without an explicit human to robot mapping, how pi0.5 is fine-tuned on egocentric human data, FAST vs flow matching and why diverse robot pretraining makes the human data actually useful.</p>
+  <p>can a robot learn just by watching videos of humans and why training on lots of robot data first makes this work</p>
 </article>
 <article class="post">
   <h2><a href="garden-corerl.html">CORE-RL: Confidence-Oriented Reliability Evaluation of Black-Box Reinforcement Learning Policies</a></h2>
   <p class="postmeta">safe RL · evaluation · statistics · paper notes</p>
-  <p>Certifying a frozen RL policy before deployment, the unified reliability metric, Clopper-Pearson and Hoeffding bounds under noise, its limitations and an experiment I would run with CleanRL and SB3 checkpoints.</p>
+  <p>checking if a trained rl policy is safe and reliable enough before you deploy it</p>
 </article>
 <h3 class="month">September 2026</h3>
 <article class="post">
